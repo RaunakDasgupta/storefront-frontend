@@ -1,6 +1,7 @@
 import type { ThunkAction, UnknownAction } from "@reduxjs/toolkit";
 import type { Card, ThunkExtra } from "../../shared/api/types.ts";
 import type { Address } from "../../shared/lib/orderlogic.ts";
+import { loadCatalog } from "../../shared/store/catalogSlice.ts";
 import { messageOf } from "../../shared/store/errors.ts";
 import { placeOrders } from "../../shared/store/ordersSlice.ts";
 import type { User } from "./authSlice.ts";
@@ -12,6 +13,7 @@ import type { CustomerState } from "./store.ts";
  * Runs after the payment went through: places the order(s) for this customer, empties the cart and moves the
  * checkout popup to its "order placed" step. Retail and bulk items are fulfilled separately, so they become separate orders.
  * Throws the API's error if the order could not be placed; the cart is kept in that case.
+ * Either way the catalog is reloaded afterwards: the server took the stock (or says why it could not), so the "Only 3 left" notes must follow.
  */
 export const checkout = (who: User, shipping: Address, paymentRef: string): ThunkAction<Promise<void>, CustomerState, ThunkExtra, UnknownAction> => async (dispatch, getState) => {
   const items = selectCartItems(getState());
@@ -22,9 +24,11 @@ export const checkout = (who: User, shipping: Address, paymentRef: string): Thun
   ].filter((g) => g.items.length > 0);
   if (groups.length === 0) { dispatch(checkoutClosed()); return; }
 
-  const made = await dispatch(placeOrders({ customer: { name: who.name, email: who.email }, shipping, paymentRef, groups }));
+  const made = await dispatch(placeOrders({ customer: { name: who.name, email: who.email }, shipping, paymentRef, groups }))
+    .catch(async (e) => { await dispatch(loadCatalog()); throw e; });
   dispatch(cartCleared());
   dispatch(orderPlaced({ orderIds: made.map((o) => o.id), paymentRef, paid: made.reduce((sum, o) => sum + o.total, 0) }));
+  await dispatch(loadCatalog());
 };
 
 /**

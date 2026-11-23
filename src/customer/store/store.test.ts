@@ -75,6 +75,21 @@ test("checkout with an empty cart places nothing and closes the popup", async ()
   assert.equal(store.getState().checkout.stage, "closed");
 });
 
+test("the catalog is reloaded after an order, placed or refused, so stock notes follow the server", async () => {
+  for (const fail of [false, true]) {
+    const api = testApi();
+    let loads = 0;
+    const list = api.products.list;
+    api.products.list = async () => { loads++; return list(); };
+    if (fail) api.orders.create = async () => { throw new Error("Out of stock."); };
+    const store = await makeStore(api);
+    const before = loads;
+    store.dispatch(itemAdded({ id: retail.id, qty: 1 }));
+    await store.dispatch(checkout(pat, address, "PAY_TEST")).catch(() => undefined);
+    assert.equal(loads, before + 1, fail ? "reloaded after a refused order" : "reloaded after a placed order");
+  }
+});
+
 test("a failed order keeps the cart and the popup, and says so", async () => {
   const api = testApi();
   api.orders.create = async () => { throw new Error("Out of stock."); };
