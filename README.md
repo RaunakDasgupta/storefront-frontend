@@ -102,23 +102,24 @@ The backend (storefront-backend: FastAPI + SQLAlchemy + Postgres) is a **separat
 
 ```bash
 cd storefront-backend
-source .venv/bin/activate
+source .venv/bin/activate              # Windows PowerShell: .venv\Scripts\Activate.ps1
 fastapi run
 ```
 
 **2. This app**, pointed at it:
 
 ```bash
-cp .env.example .env.local       # then set:  VITE_API_URL=http://localhost:8000/api/v1
+cp .env.example .env.local       # Windows: copy .env.example .env.local
+# then open .env.local and set:  VITE_API_URL=http://localhost:8000/api/v1
 npm install
 npm run dev
 ```
 
-(or for one run only: `VITE_API_URL=http://localhost:8000/api/v1 npm run dev`; restart `npm run dev` after changing it.) With `VITE_API_URL` set, every resource talks to the backend: the demo logins and the dummy card hint are replaced by the backend's accounts (`customer@storefront.test` / `customer123`, `admin@storefront.test` / `admin1234`, both seeded by the backend) and the "sample data" notices disappear. **Without it, this app runs on its own built-in sample data, so it works with the backend off.**
+(or for one run only: `VITE_API_URL=http://localhost:8000/api/v1 npm run dev`, which in Windows PowerShell is `$env:VITE_API_URL="http://localhost:8000/api/v1"; npm run dev`; restart `npm run dev` after changing it.) With `VITE_API_URL` set, every resource talks to the backend: the demo logins and the dummy card hint are replaced by the backend's accounts (`customer@storefront.test` / `customer123`, `admin@storefront.test` / `admin1234`, both seeded by the backend) and the "sample data" notices disappear. **Without it, this app runs on its own built-in sample data, so it works with the backend off.**
 
 - **Backend on another machine:** set `VITE_API_URL=http://THAT-MACHINE:8000/api/v1`, and add this app's address to `CORS_ORIGINS` in the backend's `.env`.
 - **Showing this app from another machine:** `npm run dev -- --host`. The browser calls the API at `VITE_API_URL`, so use an address the browser can reach, not `localhost`.
-- **A production build:** `VITE_API_URL=https://api.example.com/api/v1 npm run build` (the URL is baked in at build time).
+- **A production build:** set `VITE_API_URL=https://api.example.com/api/v1` (in `.env.local`, or in the environment as above) and run `npm run build`. The URL is baked in at build time.
 
 ## Prices and photos
 
