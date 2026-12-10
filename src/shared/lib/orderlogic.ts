@@ -13,7 +13,9 @@ export type Step = 0 | 1 | 2 | 3;
 export type OrderItem = { id: string; name: string; size?: string; qty: number; price: number };
 /** Where an order is delivered. `line2` may be empty. */
 export type Address = { fullName: string; phone: string; line1: string; line2: string; city: string; state: string; pin: string };
-export type Order = { id: string; date: string; channel: Channel; customer: { name: string; email: string }; shipping?: Address; items: OrderItem[]; total: number; step: Step };
+/** open: can be cancelled; committed: the warehouse has it; cancelling: waits for the warehouse to remove it; cancelled. */
+export type Commitment = "open" | "committed" | "cancelling" | "cancelled";
+export type Order = { id: string; date: string; channel: Channel; customer: { name: string; email: string }; shipping?: Address; items: OrderItem[]; total: number; step: Step; commitment?: Commitment };
 
 /** Returns the list with one order moved to a new fulfilment step. Unknown ids and invalid steps leave it unchanged. */
 export const withStep = (list: Order[], id: string, step: number): Order[] =>

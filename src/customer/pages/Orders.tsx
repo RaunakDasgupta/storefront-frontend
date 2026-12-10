@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useCatalog } from "../../shared/hooks/useCatalog";
 import { money } from "../../shared/lib/data";
 import { STEPS, STEP_MESSAGE, addressText, itemCount, type Order } from "../../shared/lib/orderlogic";
-import { useLoadOrders } from "../../shared/hooks/useOrders";
+import { useLoadOrders, useOrders } from "../../shared/hooks/useOrders";
 import { Icon, LoadGate, ProductImage, STEP_BADGE } from "../../shared/ui";
 import { useCart } from "../hooks/useCart";
 import { useMyOrders } from "../hooks/useMyOrders";
@@ -23,6 +23,8 @@ function OrderCard({ o }: { o: Order }) {
   const { byId } = useCatalog();
   const { add } = useCart();
   const toast = useToast();
+  const { cancel } = useOrders();
+  const stopped = o.commitment === "cancelled" || o.commitment === "cancelling";
   const products = o.items.flatMap((i) => { const p = byId(i.id); return p ? [p] : []; });
   const photos = products.slice(0, 4);
   const extra = o.items.length - photos.length;
@@ -35,6 +37,16 @@ function OrderCard({ o }: { o: Order }) {
       : { message: "Those items are out of stock right now" });
   }
 
+  async function cancelOrder() {
+    if (!window.confirm(`Cancel ${o.id}?`)) return;
+    try {
+      await cancel(o.id);
+      toast.show({ message: `${o.id} is cancelled` });
+    } catch (e) {
+      toast.show({ message: e instanceof Error ? e.message : "Could not cancel the order" });
+    }
+  }
+
   return (
     <article className="rounded-[18px] border border-line bg-surface p-[22px] shadow-[0_4px_18px_rgba(0,0,0,.05)] transition-shadow hover:shadow-[0_10px_28px_rgba(0,0,0,.09)] max-sm:p-4">
       <header className="flex flex-wrap items-start justify-between gap-x-5 gap-y-3">
@@ -44,7 +56,7 @@ function OrderCard({ o }: { o: Order }) {
           <span className="basis-full text-[13px] text-muted">Placed {when(o.date)} · {itemCount(o)} {itemCount(o) === 1 ? "item" : "items"}</span>
         </div>
         <div className="flex flex-col items-end gap-1.5 max-sm:flex-row max-sm:items-center max-sm:gap-2.5">
-          <span className={`badge ${STEP_BADGE[o.step]}`}>{STEPS[o.step]}</span>
+          <span className={`badge ${stopped ? "tone-pending" : STEP_BADGE[o.step]}`}>{stopped ? (o.commitment === "cancelling" ? "Cancelling" : "Cancelled") : STEPS[o.step]}</span>
           <strong className="text-[22px] tracking-[-0.02em] max-sm:text-xl">{money(o.total)}</strong>
         </div>
       </header>
@@ -64,10 +76,12 @@ function OrderCard({ o }: { o: Order }) {
         </p>
       )}
 
-      <div className="rounded-[14px] border border-brand-line bg-brand-tint px-5 pt-[18px] pb-3.5 [&_.dot]:border-brand-tint">
-        <Tracker step={o.step} />
-        <p className="mt-3.5 text-center text-[13.5px] font-semibold text-forest">{STEP_MESSAGE[o.step]}</p>
-      </div>
+      {!stopped && (
+        <div className="rounded-[14px] border border-brand-line bg-brand-tint px-5 pt-[18px] pb-3.5 [&_.dot]:border-brand-tint">
+          <Tracker step={o.step} />
+          <p className="mt-3.5 text-center text-[13.5px] font-semibold text-forest">{STEP_MESSAGE[o.step]}</p>
+        </div>
+      )}
 
       <details className="mt-3.5">
         <summary className="py-1.5 font-semibold text-focus">View items</summary>
@@ -81,7 +95,8 @@ function OrderCard({ o }: { o: Order }) {
         </ul>
       </details>
 
-      <footer className="mt-3.5 flex justify-end border-t border-line pt-3.5">
+      <footer className="mt-3.5 flex justify-end gap-2.5 border-t border-line pt-3.5">
+        {(o.commitment === "open" || (!o.commitment && o.step === 0)) && <button className="btn btn-secondary btn-inline px-5 py-[9px]" onClick={cancelOrder}>Cancel order</button>}
         <button className="btn btn-secondary btn-inline px-5 py-[9px]" onClick={orderAgain}>Order again</button>
       </footer>
     </article>

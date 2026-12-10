@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo } from "react";
 import type { Order } from "../lib/orderlogic";
 import { useSharedDispatch, useSharedSelector } from "../store/typedHooks";
-import { loadOrders, removeOrder, restoreOrder, selectOrders, selectOrdersError, selectOrdersStatus, setOrderStep } from "../store/ordersSlice";
+import { cancelOrder, loadOrders, removeOrder, restoreOrder, selectOrders, selectOrdersError, selectOrdersStatus, setOrderStep } from "../store/ordersSlice";
 
 export function useOrders() {
   const dispatch = useSharedDispatch();
@@ -24,6 +24,8 @@ export function useOrders() {
     restore: (order: Order, index: number) => dispatch(restoreOrder(order, index)),
     /** Admins move an order to a new fulfilment step. */
     setStep: (id: string, step: number) => dispatch(setOrderStep(id, step)),
+    /** Customers cancel an order the warehouse has not picked up yet. */
+    cancel: (id: string) => dispatch(cancelOrder(id)),
   }), [dispatch, reload, orders, status, error]);
 }
 

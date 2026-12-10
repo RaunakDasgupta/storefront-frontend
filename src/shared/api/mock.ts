@@ -85,6 +85,17 @@ function mockOrders(kv: KV): OrdersApi {
       write(next);
       return found;
     },
+    // shortcut: the mock does not put the stock back; the real API does
+    async cancel(id) {
+      const list = read();
+      const found = list.find((o) => o.id === id);
+      if (!found) throw notFound("Order");
+      if (found.commitment === "cancelled") return found;
+      if (found.step > 0) throw new ApiError("This order is already with the warehouse and can no longer be cancelled.", 409);
+      const cancelled = { ...found, commitment: "cancelled" as const };
+      write(list.map((o) => (o.id === id ? cancelled : o)));
+      return cancelled;
+    },
     async remove(id) { write(withoutOrder(read(), id)); },
     async restore(order, index) { write(withOrderAt(read(), order, index)); return order; },
   };

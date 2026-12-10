@@ -45,6 +45,8 @@ export interface OrdersApi {
   /** One order per group that has items; the server assigns the ids. */
   create(input: NewOrders): Promise<Order[]>;
   setStep(id: string, step: number): Promise<Order>;
+  /** Cancels an order the warehouse has not picked up yet; 409 once it has. */
+  cancel(id: string): Promise<Order>;
   remove(id: string): Promise<void>;
   /** Undo for `remove`. */
   restore(order: Order, index: number): Promise<Order>;

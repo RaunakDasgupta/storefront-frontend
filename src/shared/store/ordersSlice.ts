@@ -67,6 +67,10 @@ export const setOrderStep = (id: string, step: number): SharedThunk<Promise<void
   dispatch(orderReplaced(await api.orders.setStep(id, step)));
 };
 
+export const cancelOrder = (id: string): SharedThunk<Promise<void>> => async (dispatch, _getState, { api }) => {
+  dispatch(orderReplaced(await api.orders.cancel(id)));
+};
+
 /** Deletes an order and returns it with its position, so the delete can be undone. */
 export const removeOrder = (id: string): SharedThunk<Promise<{ order: Order; index: number } | undefined>> => async (dispatch, getState, { api }) => {
   const orders = selectOrders(getState());

@@ -48,6 +48,7 @@ export const httpOrders = (http: Http, url: string): OrdersApi => ({
   async list() { return asOrders(await http(url)); },
   async create(input) { return asOrders(await http(url, { method: "POST", body: input })); },
   async setStep(id, step) { return asOrder(await http(at(url, id), { method: "PATCH", body: { step } })); },
+  async cancel(id) { return asOrder(await http(at(url, id, "cancel"), { method: "POST" })); },
   async remove(id) { await http(at(url, id), { method: "DELETE" }); },
   async restore(order) { return asOrder(await http(at(url, order.id, "restore"), { method: "POST" })); },
 });
